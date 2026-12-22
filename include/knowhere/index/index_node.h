@@ -257,6 +257,22 @@ class IndexNode : public Object {
         Next() = 0;
         [[nodiscard]] virtual expected<bool>
         HasNext() = 0;
+        [[nodiscard]] virtual size_t
+        MemoryUsageBytes() const noexcept {
+            return 0;
+        }
+        [[nodiscard]] virtual int64_t
+        CandidatesExamined() const noexcept {
+            return 0;
+        }
+        [[nodiscard]] virtual int64_t
+        RefineExamined() const noexcept {
+            return 0;
+        }
+        [[nodiscard]] virtual int64_t
+        IOCount() const noexcept {
+            return 0;
+        }
         virtual ~iterator() {
         }
     };
@@ -1164,6 +1180,18 @@ class IndexIterator : public IndexNode::iterator {
         }
         UpdateNext();
         initialized_ = true;
+    }
+
+    [[nodiscard]] size_t
+    MemoryUsageBytes() const noexcept override {
+        using HeapT = std::priority_queue<DistId, std::vector<DistId>, std::greater<DistId>>;
+        struct Inspector : HeapT {
+            static size_t
+            Cap(const HeapT& q) noexcept {
+                return static_cast<const Inspector&>(q).c.capacity();
+            }
+        };
+        return sizeof(*this) + (Inspector::Cap(res_) + Inspector::Cap(refined_res_)) * sizeof(DistId);
     }
 
  protected:
